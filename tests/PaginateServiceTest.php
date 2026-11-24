@@ -105,7 +105,7 @@ class PaginateServiceTest extends TestCase
 
     private function makeApp(array $config): App
     {
-        $app = new App(sys_get_temp_dir() . 'youvision-think-paginate-tests');
+        $app = new App(sys_get_temp_dir() . 'initearth-think-paginate-tests');
         $app->instance('config', new Config());
         $app->config->set($config, 'paginate');
 
