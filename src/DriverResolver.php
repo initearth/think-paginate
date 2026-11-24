@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkPaginate;
+namespace Initearth\ThinkPaginate;
 
 use InvalidArgumentException;
 use think\Paginator;
-use Youvision\ThinkPaginate\Driver\Bootstrap6;
-use Youvision\ThinkPaginate\Driver\Layui;
+use Initearth\ThinkPaginate\Driver\Bootstrap6;
+use Initearth\ThinkPaginate\Driver\Layui;
 
 final class DriverResolver
 {

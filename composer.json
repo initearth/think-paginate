@@ -1,5 +1,5 @@
 {
-    "name": "youvision/think-paginate",
+    "name": "initearth/think-paginate",
     "description": "ThinkPHP 8 分页扩展，内置 Layui、Bootstrap 6 分页驱动",
     "type": "library",
     "license": "MIT",
@@ -30,18 +30,18 @@
     },
     "autoload": {
         "psr-4": {
-            "Youvision\\ThinkPaginate\\": "src/"
+            "Initearth\\ThinkPaginate\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Youvision\\ThinkPaginate\\Tests\\": "tests/"
+            "Initearth\\ThinkPaginate\\Tests\\": "tests/"
         }
     },
     "extra": {
         "think": {
             "services": [
-                "Youvision\\ThinkPaginate\\PaginateService"
+                "Initearth\\ThinkPaginate\\PaginateService"
             ]
         }
     },

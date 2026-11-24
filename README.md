@@ -3,7 +3,7 @@
 仓库地址：**<https://github.com/initearth/ThinkPHP-PanGu/>**
 在线站点：**<https://initearth.github.io/ThinkPHP-PanGu/>**
 
-# youvision/think-paginate
+# initearth/think-paginate
 
 面向 ThinkPHP 8 的分页扩展组件，内置 **Layui**、**Bootstrap 6** 两套分页驱动。
 
@@ -20,13 +20,13 @@ ThinkPHP 8 默认的 Bootstrap 分页驱动面向旧版标记，在 Layui 或 Bo
 ## 安装
 
 ```bash
-composer require youvision/think-paginate
+composer require initearth/think-paginate
 ```
 
 组件通过 Composer 的 `extra.think.services` 暴露服务。安装完成后检查项目根目录的 `vendor/services.php` 是否包含：
 
 ```php
-Youvision\ThinkPaginate\PaginateService::class
+Initearth\ThinkPaginate\PaginateService::class
 ```
 
 如果不存在，执行一次：
@@ -186,14 +186,14 @@ Bootstrap 6 推荐用 `<nav aria-label="...">` 包裹分页列表，可在模板
 
 ## 自定义驱动
 
-自定义驱动继承 `Youvision\ThinkPaginate\Driver\Driver`（已封装页码窗口、省略号、首页尾页等逻辑），只需实现 HTML 包装方法：
+自定义驱动继承 `Initearth\ThinkPaginate\Driver\Driver`（已封装页码窗口、省略号、首页尾页等逻辑），只需实现 HTML 包装方法：
 
 ```php
 <?php
 
 namespace app\paginator;
 
-use Youvision\ThinkPaginate\Driver\Driver;
+use Initearth\ThinkPaginate\Driver\Driver;
 
 class MyDriver extends Driver
 {
@@ -248,7 +248,7 @@ php vendor/phpunit/phpunit/phpunit --configuration phpunit.xml
 
 **分页仍然是旧版 Bootstrap 样式**
 
-1. 确认已执行 `php think service:discover`，且 `vendor/services.php` 中存在 `Youvision\ThinkPaginate\PaginateService`。
+1. 确认已执行 `php think service:discover`，且 `vendor/services.php` 中存在 `Initearth\ThinkPaginate\PaginateService`。
 2. 确认已清除 ThinkPHP 配置缓存（删除 `runtime` 目录下的缓存文件）。
 3. 确认应用的 `config/paginate.php` 没有把 `type` 写成 TP 官方驱动的完整类名。
 
@@ -258,7 +258,7 @@ php vendor/phpunit/phpunit/phpunit --configuration phpunit.xml
 
 **不再支持 Bootstrap 3/4/5**
 
-本组件只保留 Layui 与 Bootstrap 6 两套驱动。`bootstrap3`、`bootstrap4`、`bootstrap5`、`bs3`、`bs4`、`bs5` 会抛出驱动不存在的异常。如需旧版标记，可继承 `Youvision\ThinkPaginate\Driver\Driver` 自行实现，并通过完整类名配置。
+本组件只保留 Layui 与 Bootstrap 6 两套驱动。`bootstrap3`、`bootstrap4`、`bootstrap5`、`bs3`、`bs4`、`bs5` 会抛出驱动不存在的异常。如需旧版标记，可继承 `Initearth\ThinkPaginate\Driver\Driver` 自行实现，并通过完整类名配置。
 
 **简洁分页缺少页码和总数**
 

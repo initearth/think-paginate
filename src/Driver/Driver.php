@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkPaginate\Driver;
+namespace Initearth\ThinkPaginate\Driver;
 
 use think\Paginator;
 

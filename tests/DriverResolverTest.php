@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkPaginate\Tests;
+namespace Initearth\ThinkPaginate\Tests;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
-use Youvision\ThinkPaginate\Driver\Bootstrap6;
-use Youvision\ThinkPaginate\Driver\Layui;
-use Youvision\ThinkPaginate\DriverResolver;
+use Initearth\ThinkPaginate\Driver\Bootstrap6;
+use Initearth\ThinkPaginate\Driver\Layui;
+use Initearth\ThinkPaginate\DriverResolver;
 
 class DriverResolverTest extends TestCase
 {

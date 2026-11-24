@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkPaginate\Tests;
+namespace Initearth\ThinkPaginate\Tests;
 
 use PHPUnit\Framework\TestCase;
-use Youvision\ThinkPaginate\Driver\Layui;
+use Initearth\ThinkPaginate\Driver\Layui;
 
 class LayuiDriverTest extends TestCase
 {

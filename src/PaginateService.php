@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkPaginate;
+namespace Initearth\ThinkPaginate;
 
 use think\Paginator;
 use think\Service;
