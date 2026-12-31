@@ -10,7 +10,7 @@
 
 - **零侵入**：覆盖 `think\Paginator` 容器绑定，`paginate()` 与 `Paginator::make()` 自动生效。
 - **强类型**：PHP 8.3 枚举（`DriverType`、`NavButton`）与只读配置对象（`Options`），渲染入口统一。
-- **易扩展**：自定义驱动只需实现 4 个 HTML 片段方法，页码窗口、省略号、导航按钮状态由基类处理。
+- **易扩展**：自定义驱动只需实现 4 个 HTML 片段方法，页码窗口、省略号、导航按钮状态由基类处理；链接格式可通过回调或重写 `formatUrl()` 自定义。
 - **安全**：URL 与文本统一 HTML 转义，主题与尺寸白名单校验，页码区间合并无重复页码。
 
 ## 环境要求
@@ -110,8 +110,21 @@ return [
 | `theme` | `string` | `default` | 对应 `layui-laypage-{theme}`，仅允许字母、数字、`-`、`_`，非法值回退 `default` | layui |
 | `show_total` | `bool` | `false` | 输出 `<span class="layui-laypage-count">共 N 条</span>`，简洁分页自动忽略 | layui |
 | `size` | `string` | `''` | `sm` 或 `lg`，非法值忽略 | bootstrap6 |
+| `url_formatter` | `callable` | `null` | 自定义链接生成器，仅运行时传入 | 全部 |
 
 > `list_rows`、`var_page` 由 ThinkPHP 的 `paginate()` 参数决定，不在此配置。
+
+### 自定义链接格式
+
+默认链接由 ThinkPHP 生成（如 `/list?page=4`）。需要 RESTful 路径或自定义参数时，在 `paginate()` 中传入 `url_formatter` 回调：
+
+```php
+$list = User::paginate([
+    'url_formatter' => fn (int $page, $paginator) => "/articles/page/{$page}?rows=" . $paginator->listRows(),
+]);
+```
+
+回调签名为 `callable(int $page, Driver $paginator): string`，生成的 URL 仍会经过 HTML 转义。回调不可序列化，请勿写入配置文件或配置缓存。也可对分页器实例链式调用 `$list->urlFormatter(fn (int $page) => "/articles/page/{$page}")`（传 `null` 恢复默认），或在自定义驱动中重写 `formatUrl(int $page): string`。
 
 ## 输出结构
 

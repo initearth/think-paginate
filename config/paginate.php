@@ -5,6 +5,7 @@ declare(strict_types=1);
 /**
  * 分页默认配置。
  * 应用 config/paginate.php 只需填写需要覆盖的键，会自动与此处合并。
+ * url_formatter 为回调，只能在查询时通过 paginate(['url_formatter' => ...]) 传入，不要写入配置文件。
  */
 return [
     /**

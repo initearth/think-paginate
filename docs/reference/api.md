@@ -50,13 +50,14 @@ final readonly class Options
         public string $theme = 'default',
         public bool $showTotal = false,
         public string $size = '',
+        public ?\Closure $urlFormatter = null,
     ) {}
 
     public static function fromArray(array $options): self;
 }
 ```
 
-`fromArray()` 使用蛇形配置键（`prev_text`、`show_total` 等），`false` / `null` 的文本配置会归一化为空字符串，`side` 最小为 1。
+`fromArray()` 使用蛇形配置键（`prev_text`、`show_total`、`url_formatter` 等），`false` / `null` 的文本配置会归一化为空字符串，`side` 最小为 1；可调用的 `url_formatter` 会转换为 `Closure`。
 
 ## `Driver`
 
@@ -66,18 +67,23 @@ abstract class Driver extends \think\Paginator
     protected readonly Options $config;
 
     final public function render(): string;
+    public function urlFormatter(?callable $formatter = null): static;
+    public function getUrlRange(int $start, int $end): array;
+
+    protected function formatUrl(int $page): string;
+    protected function renderDots(): string;
+    protected function escape(string $value): string;
 
     abstract protected function wrap(string $html): string;
     abstract protected function renderPageLink(string $url, string $label, ?NavButton $button = null): string;
     abstract protected function renderDisabled(string $label, ?NavButton $button = null): string;
     abstract protected function renderCurrentPage(string $label): string;
-
-    protected function renderDots(): string;
-    protected function escape(string $value): string;
 }
 ```
 
 `render()` 在 `hasPages()` 为 `false` 时返回空字符串。`escape()` 使用 `ENT_QUOTES | ENT_SUBSTITUTE` 与 `UTF-8` 编码。
+
+`formatUrl()` 默认调用 `parent::url($page)`；设置 `url_formatter` 或调用 `urlFormatter()` 后会改用回调，子类也可直接重写 `formatUrl()`。`getUrlRange()` 同样遵循该格式。
 
 ## `PaginateService`
 

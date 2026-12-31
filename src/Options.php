@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkPaginate;
 
+use Closure;
+
 final readonly class Options
 {
     public function __construct(
@@ -16,6 +18,7 @@ final readonly class Options
         public string $theme = 'default',
         public bool $showTotal = false,
         public string $size = '',
+        public ?Closure $urlFormatter = null,
     ) {
     }
 
@@ -31,6 +34,9 @@ final readonly class Options
             theme: (string) ($options['theme'] ?? 'default'),
             showTotal: (bool) ($options['show_total'] ?? false),
             size: (string) ($options['size'] ?? ''),
+            urlFormatter: isset($options['url_formatter']) && is_callable($options['url_formatter'])
+                ? Closure::fromCallable($options['url_formatter'])
+                : null,
         );
     }
 

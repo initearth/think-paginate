@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkPaginate\Driver;
 
+use Closure;
 use Initearth\ThinkPaginate\NavButton;
 use Initearth\ThinkPaginate\Options;
 use think\Paginator;
@@ -12,11 +13,14 @@ abstract class Driver extends Paginator
 {
     protected readonly Options $config;
 
+    private ?Closure $urlFormatter;
+
     public function __construct($items, int $listRows, int $currentPage = 1, ?int $total = null, bool $simple = false, array $options = [])
     {
         parent::__construct($items, $listRows, $currentPage, $total, $simple, $options);
 
         $this->config = Options::fromArray($options);
+        $this->urlFormatter = $this->config->urlFormatter;
     }
 
     final public function render(): string
@@ -26,6 +30,40 @@ abstract class Driver extends Paginator
         }
 
         return $this->wrap($this->renderLinks());
+    }
+
+    /**
+     * 设置自定义链接生成器，传入 null 恢复 ThinkPHP 默认格式。
+     *
+     * @param (callable(int, static): string)|null $formatter
+     */
+    public function urlFormatter(?callable $formatter = null): static
+    {
+        $this->urlFormatter = null === $formatter ? null : Closure::fromCallable($formatter);
+
+        return $this;
+    }
+
+    /** 生成页码链接；可重写此方法或在配置/运行时传入 url_formatter 回调。 */
+    protected function formatUrl(int $page): string
+    {
+        if (null !== $this->urlFormatter) {
+            return ($this->urlFormatter)($page, $this);
+        }
+
+        return parent::url($page);
+    }
+
+    /** @return array<int, string> */
+    public function getUrlRange(int $start, int $end): array
+    {
+        $urls = [];
+
+        for ($page = $start; $page <= $end; ++$page) {
+            $urls[$page] = $this->formatUrl($page);
+        }
+
+        return $urls;
     }
 
     private function renderLinks(): string
@@ -71,7 +109,7 @@ abstract class Driver extends Paginator
             NavButton::Last => $this->lastPage(),
         };
 
-        return $this->renderPageLink($this->url($target), $label, $button);
+        return $this->renderPageLink($this->formatUrl($target), $label, $button);
     }
 
     private function renderPages(): string
@@ -87,7 +125,7 @@ abstract class Driver extends Paginator
             for ($page = $start; $page <= $end; ++$page) {
                 $html .= $page === $current
                     ? $this->renderCurrentPage((string) $page)
-                    : $this->renderPageLink($this->url($page), (string) $page);
+                    : $this->renderPageLink($this->formatUrl($page), (string) $page);
             }
         }
 

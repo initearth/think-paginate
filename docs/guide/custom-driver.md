@@ -59,3 +59,16 @@ protected function wrap(string $html): string
 ```
 
 `render()` 被声明为 `final`，统一处理「单页不渲染」、简洁模式、区间计算与最终包装；子类只需关注标记输出。
+
+## 自定义链接生成
+
+默认通过 `formatUrl(int $page): string` 调用 ThinkPHP 的 `Paginator::url()`。子类可直接重写该方法，或在运行时通过 `url_formatter` 配置 / `urlFormatter()` 方法注入回调，三种方式都作用于页码链接、导航按钮与 `getUrlRange()`：
+
+```php
+protected function formatUrl(int $page): string
+{
+    return "/articles/page/{$page}";
+}
+```
+
+生成的 URL 仍由片段方法通过 `$this->escape()` 转义。

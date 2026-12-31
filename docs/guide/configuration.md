@@ -33,6 +33,7 @@ return [
 | `theme` | `string` | `default` | Layui 主题，对应 `layui-laypage-{theme}`，仅允许字母、数字、`-`、`_`；非法值回退 `default` | layui |
 | `show_total` | `bool` | `false` | 是否输出 `<span class="layui-laypage-count">共 N 条</span>`，简洁分页自动忽略 | layui |
 | `size` | `string` | `''` | 分页尺寸，可用 `sm`、`lg`，非法值忽略 | bootstrap6 |
+| `url_formatter` | `callable` | `null` | 自定义链接生成器，仅运行时传入（见下方「自定义链接格式」） | 全部 |
 
 ::: info
 每页条数 `list_rows`、分页变量 `var_page` 由 ThinkPHP 的 `paginate()` 方法参数决定，不放在本组件配置中。例如 `paginate(20)` 表示每页 20 条。
@@ -65,6 +66,27 @@ return [
     'type' => DriverType::Bootstrap6,
 ];
 ```
+
+## 自定义链接格式
+
+默认链接由 ThinkPHP 的 `Paginator::url()` 生成（如 `/list?page=4`）。需要 RESTful 路径、自定义查询参数或额外签名时，可在 `paginate()` 中传入 `url_formatter` 回调：
+
+```php
+$list = User::paginate([
+    'url_formatter' => fn (int $page, $paginator) => "/articles/page/{$page}?rows=" . $paginator->listRows(),
+]);
+```
+
+回调签名为 `callable(int $page, Driver $paginator): string`，第二个参数为当前分页器实例（可省略）。生成的 URL 仍会经过 HTML 转义。由于回调无法序列化，**不要写入 `config/paginate.php` 配置文件或配置缓存**，请在查询时传入。
+
+拿到分页器实例后，也可以链式设置或恢复默认格式：
+
+```php
+$list->urlFormatter(fn (int $page) => "/articles/page/{$page}");
+$list->urlFormatter(null); // 恢复 ThinkPHP 默认链接
+```
+
+自定义驱动还可以直接重写 `protected function formatUrl(int $page): string`，详见[自定义驱动](/guide/custom-driver)。
 
 ## 页码窗口
 
