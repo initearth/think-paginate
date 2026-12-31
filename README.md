@@ -124,7 +124,16 @@ $list = User::paginate([
 ]);
 ```
 
-回调签名为 `callable(int $page, Driver $paginator): string`，生成的 URL 仍会经过 HTML 转义。回调不可序列化，请勿写入配置文件或配置缓存。也可对分页器实例链式调用 `$list->urlFormatter(fn (int $page) => "/articles/page/{$page}")`（传 `null` 恢复默认），或在自定义驱动中重写 `formatUrl(int $page): string`。
+回调签名为 `callable(int $page, Driver $paginator): string`，渲染每个可点击链接（页码、首页、上一页、下一页、尾页）时都会调用一次，禁用状态的按钮不会调用；生成的 URL 仍会经过 HTML 转义。
+
+两个参数的意义：
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `$page` | `int` | 该链接对应的**目标页码**，例如「上一页」传入当前页减 1、「下一页」传入当前页加 1、尾页传入 `$paginator->lastPage()` |
+| `$paginator` | `Initearth\ThinkPaginate\Driver\Driver` | 当前**分页器实例**，可调用 `listRows()`（每页条数）、`currentPage()`、`lastPage()`、`total()`、`items()` 等方法，用于拼接额外参数或生成签名；不需要时可省略该形参 |
+
+回调不可序列化，请勿写入配置文件或配置缓存。也可对分页器实例链式调用 `$list->urlFormatter(fn (int $page) => "/articles/page/{$page}")`（传 `null` 恢复默认），或在自定义驱动中重写 `formatUrl(int $page): string`。
 
 ## 输出结构
 
@@ -177,22 +186,22 @@ final class MyDriver extends Driver
 
     protected function renderPageLink(string $url, string $label, ?NavButton $button = null): string
     {
-        return '<a href="' . $this->escape($url) . '">' . $this->escape($label) . '</a>';
+        return '<a href="' . $url . '">' . $label . '</a>';
     }
 
     protected function renderDisabled(string $label, ?NavButton $button = null): string
     {
-        return '<span class="disabled">' . $this->escape($label) . '</span>';
+        return '<span class="disabled">' . $label . '</span>';
     }
 
     protected function renderCurrentPage(string $label): string
     {
-        return '<span class="active">' . $this->escape($label) . '</span>';
+        return '<span class="active">' . $label . '</span>';
     }
 }
 ```
 
-`$button` 为 `NavButton::First|Previous|Next|Last` 时表示导航按钮，为 `null` 时表示页码或省略号。配置 `'type' => MyDriver::class` 即可启用。配置通过只读属性 `$this->config`（`Options`）访问，`render()` 为 `final`。
+`$button` 为 `NavButton::First|Previous|Next|Last` 时表示导航按钮，为 `null` 时表示页码或省略号。基类在调用片段方法前已统一对 `$url`、`$label` 做 HTML 转义，无需重复调用 `$this->escape()`（如需转义自定义属性可继续使用）。配置 `'type' => MyDriver::class` 即可启用；配置通过只读属性 `$this->config`（`Options`）访问，`render()` 为 `final`。
 
 ## 工作原理
 

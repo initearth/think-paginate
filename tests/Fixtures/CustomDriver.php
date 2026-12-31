@@ -16,16 +16,16 @@ final class CustomDriver extends Driver
 
     protected function renderPageLink(string $url, string $label, ?NavButton $button = null): string
     {
-        return '<a href="' . $this->escape($url) . '">' . $this->escape($label) . '</a>';
+        return '<a href="' . $url . '">' . $label . '</a>';
     }
 
     protected function renderDisabled(string $label, ?NavButton $button = null): string
     {
-        return '<span class="disabled">' . $this->escape($label) . '</span>';
+        return '<span class="disabled">' . $label . '</span>';
     }
 
     protected function renderCurrentPage(string $label): string
     {
-        return '<strong>' . $this->escape($label) . '</strong>';
+        return '<strong>' . $label . '</strong>';
     }
 }

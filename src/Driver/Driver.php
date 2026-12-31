@@ -15,21 +15,18 @@ abstract class Driver extends Paginator
 
     private ?Closure $urlFormatter;
 
-    public function __construct($items, int $listRows, int $currentPage = 1, ?int $total = null, bool $simple = false, array $options = [])
+    public function __construct(mixed $items, int $listRows, int $currentPage = 1, ?int $total = null, bool $simple = false, array $options = [])
     {
         parent::__construct($items, $listRows, $currentPage, $total, $simple, $options);
 
         $this->config = Options::fromArray($options);
-        $this->urlFormatter = $this->config->urlFormatter;
+        $formatter = $options['url_formatter'] ?? null;
+        $this->urlFormatter = is_callable($formatter) ? Closure::fromCallable($formatter) : null;
     }
 
     final public function render(): string
     {
-        if (!$this->hasPages()) {
-            return '';
-        }
-
-        return $this->wrap($this->renderLinks());
+        return $this->hasPages() ? $this->wrap($this->renderLinks()) : '';
     }
 
     /**
@@ -47,11 +44,9 @@ abstract class Driver extends Paginator
     /** 生成页码链接；可重写此方法或在配置/运行时传入 url_formatter 回调。 */
     protected function formatUrl(int $page): string
     {
-        if (null !== $this->urlFormatter) {
-            return ($this->urlFormatter)($page, $this);
-        }
-
-        return parent::url($page);
+        return null !== $this->urlFormatter
+            ? ($this->urlFormatter)($page, $this)
+            : parent::url($page);
     }
 
     /** @return array<int, string> */
@@ -82,34 +77,15 @@ abstract class Driver extends Paginator
 
     private function renderNavigation(NavButton $button): string
     {
-        $label = match ($button) {
-            NavButton::First => $this->config->firstText,
-            NavButton::Previous => $this->config->prevText,
-            NavButton::Next => $this->config->nextText,
-            NavButton::Last => $this->config->lastText,
-        };
+        $label = $button->label($this->config);
 
         if ('' === $label) {
             return '';
         }
 
-        $disabled = match ($button) {
-            NavButton::First, NavButton::Previous => $this->currentPage() <= 1,
-            NavButton::Next, NavButton::Last => !$this->hasMore,
-        };
-
-        if ($disabled) {
-            return $this->renderDisabled($label, $button);
-        }
-
-        $target = match ($button) {
-            NavButton::First => 1,
-            NavButton::Previous => $this->currentPage() - 1,
-            NavButton::Next => $this->currentPage() + 1,
-            NavButton::Last => $this->lastPage(),
-        };
-
-        return $this->renderPageLink($this->formatUrl($target), $label, $button);
+        return $button->isDisabled($this)
+            ? $this->renderDisabled($this->escape($label), $button)
+            : $this->renderPageLink($this->escape($this->formatUrl($button->targetPage($this))), $this->escape($label), $button);
     }
 
     private function renderPages(): string
@@ -124,8 +100,8 @@ abstract class Driver extends Paginator
 
             for ($page = $start; $page <= $end; ++$page) {
                 $html .= $page === $current
-                    ? $this->renderCurrentPage((string) $page)
-                    : $this->renderPageLink($this->formatUrl($page), (string) $page);
+                    ? $this->renderCurrentPage($this->escape((string) $page))
+                    : $this->renderPageLink($this->escape($this->formatUrl($page)), $this->escape((string) $page));
             }
         }
 
@@ -133,7 +109,9 @@ abstract class Driver extends Paginator
     }
 
     /**
-     * 计算首尾固定页码与当前页滑动窗口合并后的连续页码区间。
+     * 合并首尾固定页码与当前页滑动窗口，返回递增的连续页码区间。
+     *
+     * 三段区间天然按起点递增，无需排序。
      *
      * @return list<array{int, int}>
      */
@@ -143,16 +121,13 @@ abstract class Driver extends Paginator
         $current = $this->currentPage();
         $side = max(1, $this->config->side);
 
-        $ranges = [
+        $merged = [];
+
+        foreach ([
             [1, min(2, $lastPage)],
             [max(1, $current - $side), min($lastPage, $current + $side)],
             [max(1, $lastPage - 1), $lastPage],
-        ];
-
-        usort($ranges, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
-
-        $merged = [];
-        foreach ($ranges as [$start, $end]) {
+        ] as [$start, $end]) {
             $last = array_key_last($merged);
 
             if (null !== $last && $start <= $merged[$last][1] + 1) {
@@ -167,9 +142,10 @@ abstract class Driver extends Paginator
 
     protected function renderDots(): string
     {
-        return $this->renderDisabled($this->config->dotsText);
+        return $this->renderDisabled($this->escape($this->config->dotsText));
     }
 
+    /** 转义供 HTML 片段使用的动态值；驱动钩子接收到的 URL 与文本已由此方法处理。 */
     protected function escape(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

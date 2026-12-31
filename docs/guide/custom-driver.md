@@ -19,22 +19,22 @@ final class MyDriver extends Driver
 
     protected function renderPageLink(string $url, string $label, ?NavButton $button = null): string
     {
-        return '<a href="' . $this->escape($url) . '">' . $this->escape($label) . '</a>';
+        return '<a href="' . $url . '">' . $label . '</a>';
     }
 
     protected function renderDisabled(string $label, ?NavButton $button = null): string
     {
-        return '<span class="disabled">' . $this->escape($label) . '</span>';
+        return '<span class="disabled">' . $label . '</span>';
     }
 
     protected function renderCurrentPage(string $label): string
     {
-        return '<span class="active">' . $this->escape($label) . '</span>';
+        return '<span class="active">' . $label . '</span>';
     }
 }
 ```
 
-配置 `'type' => MyDriver::class` 即可使用。
+基类在调用片段方法前已统一对 `$url`、`$label` 做 HTML 转义，无需重复调用 `$this->escape()`（需要转义自定义属性时仍可使用）。配置 `'type' => MyDriver::class` 即可使用。
 
 ## 方法说明
 
@@ -71,4 +71,4 @@ protected function formatUrl(int $page): string
 }
 ```
 
-生成的 URL 仍由片段方法通过 `$this->escape()` 转义。
+生成的 URL 由基类统一转义后传入片段方法。

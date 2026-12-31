@@ -32,8 +32,14 @@ enum NavButton: string
     case Previous = 'prev';
     case Next = 'next';
     case Last = 'last';
+
+    public function label(Options $options): string;
+    public function isDisabled(\think\Paginator $paginator): bool;
+    public function targetPage(\think\Paginator $paginator): int;
 }
 ```
+
+导航按钮的文本、禁用状态与目标页码均由枚举自身提供。
 
 ## `Options`
 
@@ -50,14 +56,13 @@ final readonly class Options
         public string $theme = 'default',
         public bool $showTotal = false,
         public string $size = '',
-        public ?\Closure $urlFormatter = null,
     ) {}
 
     public static function fromArray(array $options): self;
 }
 ```
 
-`fromArray()` 使用蛇形配置键（`prev_text`、`show_total`、`url_formatter` 等），`false` / `null` 的文本配置会归一化为空字符串，`side` 最小为 1；可调用的 `url_formatter` 会转换为 `Closure`。
+`fromArray()` 使用蛇形配置键，一次性完成配置归一化：`false` / `null` 的文本转为空字符串，`side` 最小为 1，`theme` 仅允许 `[a-zA-Z0-9_-]+`（非法值回退 `default`），`size` 仅保留 `sm` / `lg`；`url_formatter` 回调由 `Driver` 单独持有，不属于配置对象。
 
 ## `Driver`
 
@@ -81,7 +86,7 @@ abstract class Driver extends \think\Paginator
 }
 ```
 
-`render()` 在 `hasPages()` 为 `false` 时返回空字符串。`escape()` 使用 `ENT_QUOTES | ENT_SUBSTITUTE` 与 `UTF-8` 编码。
+`render()` 在 `hasPages()` 为 `false` 时返回空字符串。基类统一使用 `escape()`（`ENT_QUOTES | ENT_SUBSTITUTE`，`UTF-8`）转义后，才将 `$url`、`$label` 传入三个 `render*` 片段方法；`escape()` 仍可供驱动转义自定义属性。
 
 `formatUrl()` 默认调用 `parent::url($page)`；设置 `url_formatter` 或调用 `urlFormatter()` 后会改用回调，子类也可直接重写 `formatUrl()`。`getUrlRange()` 同样遵循该格式。
 

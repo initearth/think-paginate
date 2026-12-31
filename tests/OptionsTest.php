@@ -47,4 +47,18 @@ class OptionsTest extends TestCase
         $this->assertSame(1, Options::fromArray(['side' => -5])->side);
         $this->assertSame(2, Options::fromArray(['side' => 2])->side);
     }
+
+    public function testThemeIsNormalized(): void
+    {
+        $this->assertSame('blue', Options::fromArray(['theme' => 'blue'])->theme);
+        $this->assertSame('default', Options::fromArray(['theme' => 'blue" onclick="alert(1)'])->theme);
+        $this->assertSame('default', Options::fromArray(['theme' => "blue\n"])->theme);
+    }
+
+    public function testSizeIsNormalized(): void
+    {
+        $this->assertSame('sm', Options::fromArray(['size' => 'sm'])->size);
+        $this->assertSame('lg', Options::fromArray(['size' => 'lg'])->size);
+        $this->assertSame('', Options::fromArray(['size' => 'xl'])->size);
+    }
 }

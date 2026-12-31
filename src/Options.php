@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkPaginate;
 
-use Closure;
-
 final readonly class Options
 {
     public function __construct(
@@ -18,7 +16,6 @@ final readonly class Options
         public string $theme = 'default',
         public bool $showTotal = false,
         public string $size = '',
-        public ?Closure $urlFormatter = null,
     ) {
     }
 
@@ -31,12 +28,12 @@ final readonly class Options
             lastText: self::label($options, 'last_text', ''),
             dotsText: self::label($options, 'dots_text', '…'),
             side: max(1, (int) ($options['side'] ?? 3)),
-            theme: (string) ($options['theme'] ?? 'default'),
+            theme: self::theme($options['theme'] ?? 'default'),
             showTotal: (bool) ($options['show_total'] ?? false),
-            size: (string) ($options['size'] ?? ''),
-            urlFormatter: isset($options['url_formatter']) && is_callable($options['url_formatter'])
-                ? Closure::fromCallable($options['url_formatter'])
-                : null,
+            size: match ($options['size'] ?? '') {
+                'sm', 'lg' => $options['size'],
+                default => '',
+            },
         );
     }
 
@@ -49,5 +46,12 @@ final readonly class Options
         $value = $options[$key];
 
         return false === $value || null === $value ? '' : (string) $value;
+    }
+
+    private static function theme(mixed $value): string
+    {
+        $theme = (string) $value;
+
+        return preg_match('/^[a-zA-Z0-9_-]+\z/', $theme) ? $theme : 'default';
     }
 }

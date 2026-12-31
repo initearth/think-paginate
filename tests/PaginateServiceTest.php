@@ -96,6 +96,21 @@ class PaginateServiceTest extends TestCase
         $this->assertStringContainsString('<nav class="custom">', $paginator->render());
     }
 
+    public function testCustomDriverReceivesPreEscapedValues(): void
+    {
+        $app = $this->makeApp([
+            'type' => CustomDriver::class,
+            'prev_text' => '<b>prev</b>',
+            'query' => ['kw' => '" onmouseover="alert(1)'],
+        ]);
+
+        $html = $this->makePaginator($app)->render();
+
+        $this->assertStringContainsString('&lt;b&gt;prev&lt;/b&gt;', $html);
+        $this->assertStringNotContainsString('&amp;lt;', $html);
+        $this->assertStringNotContainsString('onmouseover="alert(1)"', $html);
+    }
+
     public function testPaginatorMakeUsesCustomDriver(): void
     {
         $app = $this->makeApp(['type' => 'bootstrap6']);
