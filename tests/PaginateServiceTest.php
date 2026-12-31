@@ -11,7 +11,9 @@ use think\Config;
 use think\Paginator;
 use Initearth\ThinkPaginate\Driver\Bootstrap6;
 use Initearth\ThinkPaginate\Driver\Layui;
+use Initearth\ThinkPaginate\DriverType;
 use Initearth\ThinkPaginate\PaginateService;
+use Initearth\ThinkPaginate\Tests\Fixtures\CustomDriver;
 
 class PaginateServiceTest extends TestCase
 {
@@ -75,6 +77,23 @@ class PaginateServiceTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->makePaginator($app);
+    }
+
+    public function testEnumTypeInConfig(): void
+    {
+        $app = $this->makeApp(['type' => DriverType::Bootstrap6]);
+
+        $this->assertInstanceOf(Bootstrap6::class, $this->makePaginator($app));
+    }
+
+    public function testCustomDriverFromConfig(): void
+    {
+        $app = $this->makeApp(['type' => CustomDriver::class]);
+
+        $paginator = $this->makePaginator($app);
+
+        $this->assertInstanceOf(CustomDriver::class, $paginator);
+        $this->assertStringContainsString('<nav class="custom">', $paginator->render());
     }
 
     public function testPaginatorMakeUsesCustomDriver(): void

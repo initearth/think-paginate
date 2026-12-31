@@ -163,6 +163,31 @@ class LayuiDriverTest extends TestCase
         $this->assertStringNotContainsString('onmouseover="alert(1)"', $html);
     }
 
+    public function testButtonTextsAreEscaped(): void
+    {
+        $html = $this->paginator(['prev_text' => '<script>alert(1)</script>'])->render();
+
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
+    }
+
+    public function testThemeRejectsTrailingNewline(): void
+    {
+        $html = $this->paginator(['theme' => "blue\n"])->render();
+
+        $this->assertStringContainsString('layui-laypage layui-laypage-default', $html);
+    }
+
+    public function testSmallSideNearStartDoesNotDuplicatePages(): void
+    {
+        $html = $this->paginator(['side' => 1], 3, 100)->render();
+
+        $this->assertSame(1, substr_count($html, 'href="/list?page=2">2</a>'));
+        $this->assertSame(1, substr_count($html, '<span class="layui-laypage-spr">…</span>'));
+        $this->assertStringContainsString('href="/list?page=4"', $html);
+        $this->assertStringNotContainsString('href="/list?page=5"', $html);
+    }
+
     private function paginator(array $options = [], int $currentPage = 5, int $total = 100, int $listRows = 10, bool $simple = false): Layui
     {
         $options = array_merge([

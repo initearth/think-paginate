@@ -13,8 +13,8 @@ ThinkPHP 8 默认的 Bootstrap 分页驱动面向旧版标记，在 Layui 或 Bo
 
 | 依赖 | 版本 |
 | --- | --- |
-| PHP | >= 8.0 |
-| ThinkPHP | >= 8.0 |
+| PHP | >= 8.3 |
+| ThinkPHP | >= 8.1 |
 | topthink/think-orm | 由 ThinkPHP 自动安装 |
 
 ## 安装
@@ -62,7 +62,7 @@ return [
 
 | 配置项 | 类型 | 默认值 | 说明 | 生效驱动 |
 | --- | --- | --- | --- | --- |
-| `type` | string | `layui` | 分页驱动，可选 `layui`、`bootstrap`、`bootstrap6`、`bs`、`bs6`，也可填写自定义驱动完整类名 | 全部 |
+| `type` | string\|DriverType | `layui` | 分页驱动，可选 `layui`、`bootstrap6`（或 `DriverType` 枚举），也可填写自定义驱动完整类名 | 全部 |
 | `prev_text` | string\|false | `上一页` | 上一页按钮文本，`false` 或空字符串时隐藏 | 全部 |
 | `next_text` | string\|false | `下一页` | 下一页按钮文本，`false` 或空字符串时隐藏 | 全部 |
 | `first_text` | string\|null | `null` | 首页按钮文本，`null` 时不显示 | 全部 |
@@ -186,7 +186,7 @@ Bootstrap 6 推荐用 `<nav aria-label="...">` 包裹分页列表，可在模板
 
 ## 自定义驱动
 
-自定义驱动继承 `Initearth\ThinkPaginate\Driver\Driver`（已封装页码窗口、省略号、首页尾页等逻辑），只需实现 HTML 包装方法：
+自定义驱动继承 `Initearth\ThinkPaginate\Driver\Driver`（已封装页码窗口、省略号、前后导航按钮与配置解析），只需实现 4 个 HTML 片段方法：
 
 ```php
 <?php
@@ -194,42 +194,43 @@ Bootstrap 6 推荐用 `<nav aria-label="...">` 包裹分页列表，可在模板
 namespace app\paginator;
 
 use Initearth\ThinkPaginate\Driver\Driver;
+use Initearth\ThinkPaginate\NavButton;
 
-class MyDriver extends Driver
+final class MyDriver extends Driver
 {
     protected function wrap(string $html): string
     {
         return '<nav class="my-pagination">' . $html . '</nav>';
     }
 
-    protected function getAvailablePageWrapper(string $url, string $page): string
+    protected function renderPageLink(string $url, string $label, ?NavButton $button = null): string
     {
-        return '<a href="' . $this->escape($url) . '">' . $this->escape($page) . '</a>';
+        return '<a href="' . $this->escape($url) . '">' . $this->escape($label) . '</a>';
     }
 
-    protected function getDisabledTextWrapper(string $text): string
+    protected function renderDisabled(string $label, ?NavButton $button = null): string
     {
-        return '<span class="disabled">' . $this->escape($text) . '</span>';
+        return '<span class="disabled">' . $this->escape($label) . '</span>';
     }
 
-    protected function getActivePageWrapper(string $text): string
+    protected function renderCurrentPage(string $label): string
     {
-        return '<span class="active">' . $this->escape($text) . '</span>';
+        return '<span class="active">' . $this->escape($label) . '</span>';
     }
 }
 ```
 
-配置 `'type' => MyDriver::class` 即可使用。也可以直接继承 `\think\Paginator`，但需要自行实现 `render()` 等方法。
+`$button` 为 `NavButton::First|Previous|Next|Last` 时表示导航按钮，为 `null` 时表示页码链接或省略号。配置 `'type' => MyDriver::class` 即可使用。所有配置以只读对象 `$this->config`（`Options`）提供，渲染入口 `render()` 为 `final`。
 
 ## 工作原理
 
-ThinkPHP 8 在 `PaginatorService` 中把 `think\Paginator` 绑定到官方 Bootstrap 驱动，并通过 `Paginator::maker()` 调用容器解析实例。本组件的 `PaginateService` 在 `register()` 阶段重新绑定 `think\Paginator` 为工厂闭包，在每次分页时按以下优先级解析驱动：
+ThinkPHP 8 在 `PaginatorService` 中把 `think\Paginator` 绑定到官方 Bootstrap 驱动，并通过 `Paginator::maker()` 调用容器解析实例。本组件的 `PaginateService` 在 `register()` 阶段合并默认配置并重新绑定 `think\Paginator` 为工厂闭包，按以下优先级解析驱动：
 
 1. `paginate()` 传入的 `type`
 2. `config/paginate.php` 中的 `type`
 3. 默认 `layui`
 
-因此切换驱动不需要修改业务查询代码。
+`DriverType` 枚举负责内置驱动映射，`DriverResolver` 支持枚举、名称及自定义驱动类名；`Options` 将配置一次性转换为强类型只读对象；`Driver` 统一计算页码区间与导航按钮状态并委派给各驱动的 HTML 片段方法。切换驱动不需要修改业务查询代码。
 
 ## 测试
 
@@ -256,10 +257,6 @@ php vendor/phpunit/phpunit/phpunit --configuration phpunit.xml
 
 驱动从当前请求的 `config('paginate')` 读取配置，修改配置文件后需要清理配置缓存；如果使用了 `paginate()` 参数配置，查询参数优先级最高。
 
-**不再支持 Bootstrap 3/4/5**
-
-本组件只保留 Layui 与 Bootstrap 6 两套驱动。`bootstrap3`、`bootstrap4`、`bootstrap5`、`bs3`、`bs4`、`bs5` 会抛出驱动不存在的异常。如需旧版标记，可继承 `Initearth\ThinkPaginate\Driver\Driver` 自行实现，并通过完整类名配置。
-
 **简洁分页缺少页码和总数**
 
 这是 ThinkPHP 简洁分页的设计：不统计总数，因此无法生成页码、尾页与总条数。
@@ -277,8 +274,11 @@ $list = User::paginate(['query' => ['keyword' => $keyword]]);
 ```
 config/paginate.php          默认配置
 src/PaginateService.php      服务注册与驱动工厂
-src/DriverResolver.php       驱动别名解析
-src/Driver/Driver.php        分页驱动基类
+src/DriverType.php           内置驱动枚举
+src/DriverResolver.php       驱动解析
+src/Options.php              只读配置对象
+src/NavButton.php            导航按钮枚举
+src/Driver/Driver.php        分页驱动基类（统一渲染与页码窗口）
 src/Driver/Layui.php         Layui 驱动
 src/Driver/Bootstrap6.php    Bootstrap 6 驱动
 tests/                       PHPUnit 测试

@@ -4,30 +4,35 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkPaginate\Driver;
 
-class Bootstrap6 extends Driver
+use Initearth\ThinkPaginate\NavButton;
+
+final class Bootstrap6 extends Driver
 {
     protected function wrap(string $html): string
     {
-        $size = (string) $this->option('size', '');
-        $size = in_array($size, ['sm', 'lg'], true) ? $size : '';
+        $size = match ($this->config->size) {
+            'sm' => ' pagination-sm',
+            'lg' => ' pagination-lg',
+            default => '',
+        };
 
-        $class = 'pagination' . ('' !== $size ? ' pagination-' . $size : '');
-
-        return '<ul class="' . $class . '">' . $html . '</ul>';
+        return '<ul class="pagination' . $size . '">' . $html . '</ul>';
     }
 
-    protected function getAvailablePageWrapper(string $url, string $page): string
+    protected function renderPageLink(string $url, string $label, ?NavButton $button = null): string
     {
-        return '<li class="page-item"><a class="page-link" href="' . $this->escape($url) . '">' . $this->escape($page) . '</a></li>';
+        return '<li class="page-item"><a class="page-link" href="' . $this->escape($url) . '">'
+            . $this->escape($label) . '</a></li>';
     }
 
-    protected function getDisabledTextWrapper(string $text): string
+    protected function renderDisabled(string $label, ?NavButton $button = null): string
     {
-        return '<li class="page-item disabled"><span class="page-link">' . $this->escape($text) . '</span></li>';
+        return '<li class="page-item disabled"><span class="page-link">' . $this->escape($label) . '</span></li>';
     }
 
-    protected function getActivePageWrapper(string $text): string
+    protected function renderCurrentPage(string $label): string
     {
-        return '<li class="page-item active" aria-current="page"><span class="page-link">' . $this->escape($text) . '</span></li>';
+        return '<li class="page-item active" aria-current="page"><span class="page-link">'
+            . $this->escape($label) . '</span></li>';
     }
 }

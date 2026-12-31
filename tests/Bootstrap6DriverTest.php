@@ -104,6 +104,19 @@ class Bootstrap6DriverTest extends TestCase
         $this->assertStringNotContainsString('onmouseover="alert(1)"', $html);
     }
 
+    public function testDisabledTextsAreEscaped(): void
+    {
+        $html = $this->paginator(1, 100, 10, false, [
+            'prev_text' => '<b>prev</b>',
+            'dots_text' => '<i>…</i>',
+        ])->render();
+
+        $this->assertStringNotContainsString('<b>prev</b>', $html);
+        $this->assertStringNotContainsString('<i>…</i>', $html);
+        $this->assertStringContainsString('&lt;b&gt;prev&lt;/b&gt;', $html);
+        $this->assertStringContainsString('&lt;i&gt;…&lt;/i&gt;', $html);
+    }
+
     private function paginator(int $currentPage = 5, int $total = 100, int $listRows = 10, bool $simple = false, array $options = []): Bootstrap6
     {
         $options = array_merge([

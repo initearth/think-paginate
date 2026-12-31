@@ -4,45 +4,51 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkPaginate\Tests;
 
-use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
 use Initearth\ThinkPaginate\Driver\Bootstrap6;
+use Initearth\ThinkPaginate\Driver\Driver;
 use Initearth\ThinkPaginate\Driver\Layui;
 use Initearth\ThinkPaginate\DriverResolver;
+use Initearth\ThinkPaginate\DriverType;
+use Initearth\ThinkPaginate\Tests\Fixtures\CustomDriver;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
 
 class DriverResolverTest extends TestCase
 {
     public function testResolveDefaultDriver(): void
     {
+        $this->assertSame(Layui::class, DriverResolver::resolve());
         $this->assertSame(Layui::class, DriverResolver::resolve(null));
         $this->assertSame(Layui::class, DriverResolver::resolve(''));
         $this->assertSame(Layui::class, DriverResolver::resolve('   '));
     }
 
-    public function testResolveAliases(): void
+    public function testResolveBuiltinDrivers(): void
     {
         $this->assertSame(Layui::class, DriverResolver::resolve('layui'));
         $this->assertSame(Layui::class, DriverResolver::resolve('LAYUI'));
-        $this->assertSame(Bootstrap6::class, DriverResolver::resolve('bootstrap'));
+        $this->assertSame(Layui::class, DriverResolver::resolve(DriverType::Layui));
         $this->assertSame(Bootstrap6::class, DriverResolver::resolve('bootstrap6'));
-        $this->assertSame(Bootstrap6::class, DriverResolver::resolve('bs'));
-        $this->assertSame(Bootstrap6::class, DriverResolver::resolve('bs6'));
+        $this->assertSame(Bootstrap6::class, DriverResolver::resolve('BOOTSTRAP6'));
+        $this->assertSame(Bootstrap6::class, DriverResolver::resolve(DriverType::Bootstrap6));
     }
 
     public function testResolveFullClassName(): void
     {
         $this->assertSame(Layui::class, DriverResolver::resolve(Layui::class));
         $this->assertSame(Layui::class, DriverResolver::resolve('\\' . Layui::class));
+        $this->assertSame(CustomDriver::class, DriverResolver::resolve(CustomDriver::class));
     }
 
-    public function testRemovedBootstrapVersionsAreRejected(): void
+    public function testRemovedAliasesAreRejected(): void
     {
-        foreach (['bootstrap3', 'bootstrap4', 'bootstrap5', 'bs3', 'bs4', 'bs5'] as $type) {
+        foreach (['bootstrap', 'bs', 'bs6'] as $type) {
             try {
                 DriverResolver::resolve($type);
                 $this->fail(sprintf('驱动 [%s] 不应再被支持', $type));
             } catch (InvalidArgumentException $e) {
                 $this->assertStringContainsString($type, $e->getMessage());
+                $this->assertStringContainsString('layui、bootstrap6', $e->getMessage());
             }
         }
     }
@@ -54,10 +60,17 @@ class DriverResolverTest extends TestCase
         DriverResolver::resolve('not-exists');
     }
 
-    public function testResolveNonPaginatorClassThrowsException(): void
+    public function testResolveNonDriverClassThrowsException(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         DriverResolver::resolve(\stdClass::class);
+    }
+
+    public function testResolveAbstractDriverThrowsException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        DriverResolver::resolve(Driver::class);
     }
 }
